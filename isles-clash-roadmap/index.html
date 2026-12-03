@@ -123,10 +123,6 @@ tfoot td.wk { text-align: center; font-weight: 700; color: var(--fg); }
 .sw { width: 22px; height: 12px; border-radius: 4px; background: var(--accent); display: inline-block; }
 .sw.soft { background: var(--accent-soft); height: 8px; }
 .ro .grip, .ro .acts, .ro .tools { display: none; }
-.ro .w:hover:not([aria-pressed="true"]) { background: transparent; }
-.ro .pbtn[data-p=""] { visibility: hidden; }
-.ro .tin:hover { border-color: transparent; }
-.tin:disabled { color: var(--fg); opacity: 1; -webkit-text-fill-color: var(--fg); }
 .gate { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
 .gate label { font-weight: 700; }
 .gate-row { display: flex; gap: 8px; }
@@ -147,11 +143,11 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
 </style>
 </head>
 <body class="locked">
-<div class="page ro" id="page">
+<div class="page" id="page">
   <div class="top">
     <div>
       <h1 data-i18n="Isles Clash Launch Roadmap">Isles Clash Launch Roadmap</h1>
-      <p class="lede" data-i18n="Launch checklist: the priority, status, timeline and planned weeks of each item.">Launch checklist: the priority, status, timeline and planned weeks of each item.</p>
+      <p class="lede" data-i18n="Launch checklist. Set a priority and a status, note the timeline, and mark the weeks each item is worked on.">Launch checklist. Set a priority and a status, note the timeline, and mark the weeks each item is worked on.</p>
     </div>
     <div class="meta">
       <span class="lang" role="group" aria-label="Language">
@@ -165,7 +161,7 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
       <span class="stat">P2 <b id="s-p2">0</b></span>
       <span class="stat"><b id="s-doing">0</b> <span data-i18n="in progress">in progress</span></span>
       <span class="stat"><b id="s-done">0</b> <span data-i18n="completed">completed</span></span>
-      <span class="status" id="status" role="status"></span>
+      <span class="status" id="status" role="status">Loading the saved plan</span>
       <button type="button" class="linkbtn" id="lock-btn" data-i18n="Lock">Lock</button>
     </div>
   </div>
@@ -189,9 +185,12 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
   </div>
 
   <div class="legend">
-    <span><i class="sw"></i> <span data-i18n="Week planned">Week planned</span></span>
+    <span><i class="sw"></i> <span data-i18n="Week planned (click a week cell to toggle)">Week planned (click a week cell to toggle)</span></span>
     <span><i class="sw soft"></i> <span data-i18n="Weeks covered by the items in a group">Weeks covered by the items in a group</span></span>
-    <span data-i18n="P1 = must-have, P2 = nice to have">P1 = must-have, P2 = nice to have</span>
+    <span data-i18n="Priority: click to switch between P1 (must-have), P2 (nice to have) and unset">Priority: click to switch between P1 (must-have), P2 (nice to have) and unset</span>
+    <span data-i18n="Status: click to switch between Not started, In progress and Completed">Status: click to switch between Not started, In progress and Completed</span>
+    <span data-i18n="Click a name to edit it. Drag the handle to move a row; drag sideways to change its level.">Click a name to edit it. Drag the handle to move a row; drag sideways to change its level.</span>
+    <span data-i18n="Everyone with the access code edits the same plan; changes from others appear within a few seconds.">Everyone with the access code edits the same plan; changes from others appear within a few seconds.</span>
   </div>
   </div>
 </div>
@@ -200,7 +199,10 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
 (function () {
   var WEEKS = 8, MAXD = 4;
   /*DATA-START*/
-  // Rows, names and values are not in this file: they are in data.json.enc, readable only with the access code.
+  /*CONFIG-START*/
+  var CFG = { url: "https://hxyhovfwrxqcgfvghohm.supabase.co", key: "sb_publishable_v0k2joB55u3hjG09qO7VwQ_tU-aBWJh", board: "isles-clash" };
+  /*CONFIG-END*/
+  // Rows, names and values are not in this file: they load from the database after the access code.
   var DEFAULTS = [];
   // Chinese strings, keyed by the English text shown on the page.
   var STR = {
@@ -223,13 +225,13 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
     "New item": "新条目", "New group": "新分组", "New section": "新板块",
     "Move row": "移动此行", "Add a row below": "在下方添加一行", "Delete row": "删除此行", "Delete?": "确认删除？", "Edit name": "编辑名称",
     "Isles Clash Launch Roadmap": "Isles Clash 上线路线图",
-    "Launch checklist: the priority, status, timeline and planned weeks of each item.": "上线清单：每一项的优先级、状态、时间安排和计划周次。",
-    "Access code": "访问码", "Open": "打开", "Lock": "锁定", "Week planned": "已排期的周",
-    "P1 = must-have, P2 = nice to have": "P1 = 必须有，P2 = 加分项",
+    "Launch checklist. Set a priority and a status, note the timeline, and mark the weeks each item is worked on.": "上线清单。为每一项设置优先级和状态、填写时间安排，并标记投入的周次。",
+    "Access code": "访问码", "Open": "打开", "Lock": "锁定",
     "Checking": "验证中", "That code did not work": "访问码不正确",
-    "Could not load the roadmap. Check your connection and try again.": "无法加载路线图，请检查网络后重试。",
-    "This browser cannot open the roadmap. Try a current version of Chrome, Edge or Safari.": "此浏览器无法打开路线图，请使用最新版 Chrome、Edge 或 Safari。",
-    "Updated": "更新于"
+    "Can't reach the server. Check your connection and try again.": "无法连接服务器，请检查网络后重试。",
+    "This page is not connected to its database yet.": "此页面尚未连接数据库。",
+    "Can't reach the server. Retrying": "无法连接服务器，正在重试",
+    "Everyone with the access code edits the same plan; changes from others appear within a few seconds.": "所有持有访问码的人编辑的是同一份计划；他人的修改会在几秒内显示。"
   };
   /*DATA-END*/
 
@@ -362,7 +364,7 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
         sb.addEventListener("click", function () { cycleStatus(id); });
         td.appendChild(sb); tr_.appendChild(td);
         td = el("td", "tl");
-        var tin = el("input", "tin"); tin.type = "text"; tin.id = "t-" + id; tin.maxLength = 60; tin.placeholder = readOnly ? "" : tr("Add"); tin.disabled = readOnly;
+        var tin = el("input", "tin"); tin.type = "text"; tin.id = "t-" + id; tin.maxLength = 60; tin.placeholder = tr("Add"); tin.disabled = readOnly;
         tin.setAttribute("aria-label", tr("Timeline") + ", " + label(id));
         tin.addEventListener("input", function () { timelineInput(id, tin.value); });
         tin.addEventListener("change", function () { timelineInput(id, tin.value, true); });
@@ -717,10 +719,76 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
   }
   wrap.addEventListener("focusout", function () { setTimeout(flushRemote, 0); });
 
-  function useLocal(message) { loadLocal(); refresh(); setStatus(message, true); }
+  // Shared store: a few database functions called over HTTPS. Polls for other people's changes.
+  var CODE_KEY = "isles-clash-roadmap-code";
+  function canon(v) {
+    if (v === null || typeof v !== "object") return JSON.stringify(v === undefined ? null : v);
+    if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+    return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(v[k]); }).join(",") + "}";
+  }
+  function makeStore(cfg, code) {
+    var docs = null, seq = 0, wseq = {}, layoutCb = null, rowsCb = null, rowsErr = null, lastLayout = null, lastRows = null;
+    var timer = null, pulling = false, stopped = false, onBadCode = function () {};
+    function rpc(fn, args) {
+      var h = { "Content-Type": "application/json", apikey: cfg.key };
+      if (/^eyJ/.test(cfg.key)) h.Authorization = "Bearer " + cfg.key;
+      args.p_board = cfg.board; args.p_code = code;
+      return fetch(cfg.url.replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, { method: "POST", headers: h, body: JSON.stringify(args), cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw { code: "http_" + r.status }; return r.json(); });
+    }
+    function emit(force) {
+      if (!docs) return;
+      var l = docs["meta/layout"], lj = l ? canon(l) : "";
+      if (layoutCb && (force || lj !== lastLayout)) { lastLayout = lj; layoutCb({ exists: !!l, data: function () { return l; } }); }
+      var list = [], keys = Object.keys(docs).filter(function (k) { return k.indexOf("rows/") === 0; }).sort();
+      keys.forEach(function (k) { var d = docs[k]; list.push({ id: k.slice(5), data: function () { return d; } }); });
+      var rj = canon(keys.map(function (k) { return [k, docs[k]]; }));
+      if (rowsCb && (force || rj !== lastRows)) { lastRows = rj; rowsCb({ docs: list, metadata: { fromCache: false } }); }
+    }
+    async function pull() {
+      var at = seq, got = await rpc("roadmap_load", {});
+      if (got === null || typeof got !== "object") throw { code: "bad_code" };
+      if (docs) Object.keys(wseq).forEach(function (k) {       // keep anything written here while this request was in flight
+        if (wseq[k] > at) { if (k in docs) got[k] = docs[k]; else delete got[k]; }
+      });
+      docs = got; emit(false);
+    }
+    async function write(fn, path, args) {
+      args.p_id = path;
+      var ok;
+      try { ok = await rpc(fn, args); }
+      catch (e) { await new Promise(function (r) { setTimeout(r, 1500); }); args.p_id = path; ok = await rpc(fn, args); }
+      if (ok !== true) { onBadCode(); throw { code: "bad_code" }; }
+      wseq[path] = ++seq;
+    }
+    function tick() {
+      if (stopped || pulling || document.hidden) return;
+      pulling = true;
+      pull().then(function () { if (!readOnly && writers === 0) setStatus("All changes saved", false); })
+        .catch(function (e) {
+          if (e && e.code === "bad_code") onBadCode();
+          else if (writers === 0) setStatus("Can't reach the server. Retrying", true);
+        })
+        .then(function () { pulling = false; });
+    }
+    return {
+      pull: pull,
+      begin: function (badCode) {
+        onBadCode = badCode; timer = setInterval(tick, 4000);
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
+      },
+      stop: function () { stopped = true; clearInterval(timer); },
+      doc: function (path) {
+        return {
+          set: function (data) { var copy = JSON.parse(JSON.stringify(data)); return write("roadmap_save", path, { p_data: copy }).then(function () { if (docs) docs[path] = copy; }); },
+          delete: function () { return write("roadmap_delete", path, {}).then(function () { if (docs) delete docs[path]; }); },
+          onSnapshot: function (next) { layoutCb = next; emit(true); }
+        };
+      },
+      collection: function () { return { onSnapshot: function (next, err) { rowsCb = next; rowsErr = err; emit(true); } }; }
+    };
+  }
 
-  // View-only copy: the plan is one encrypted file next to this page, opened in the browser with the access code.
-  var CODE_KEY = "isles-clash-roadmap-code", updatedDay = "";
   var gate = document.getElementById("gate"), gateMsg = document.getElementById("gate-msg"), codeIn = document.getElementById("code");
   var gateText = "";
   function gateSay(text) { gateText = text; gateMsg.textContent = text ? tr(text) : ""; }
@@ -729,40 +797,39 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
     document.getElementById("app").hidden = true; gate.hidden = false; gateSay(text || "");
     try { codeIn.focus(); } catch (e) {}
   }
-  function showUpdated() { statusEl.textContent = updatedDay ? tr("Updated") + " " + updatedDay : ""; statusEl.className = "status"; }
-  function bytes(b64) { var bin = atob(b64), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
-  async function decrypt(pack, code) {
-    var km = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
-    var key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: bytes(pack.salt), iterations: pack.iter, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-    var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(pack.iv) }, key, bytes(pack.ct));
-    return JSON.parse(new TextDecoder().decode(plain));
-  }
-  var pack = null;
   async function openWith(code, fromSaved) {
+    var store = makeStore(CFG, code);
     gateSay("Checking");
-    if (!window.crypto || !crypto.subtle) { showGate("This browser cannot open the roadmap. Try a current version of Chrome, Edge or Safari."); return; }
-    try {
-      if (!pack) {
-        var res = await fetch("data.json.enc?t=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) throw new Error("http " + res.status);
-        pack = await res.json();
-      }
-    } catch (e) { showGate("Could not load the roadmap. Check your connection and try again."); return; }
-    var data;
-    try { data = await decrypt(pack, code); }
+    try { await store.pull(); }
     catch (e) {
-      try { localStorage.removeItem(CODE_KEY); } catch (x) {}
-      showGate(fromSaved ? "" : "That code did not work"); return;
+      if (e && e.code === "bad_code") { try { localStorage.removeItem(CODE_KEY); } catch (x) {} showGate(fromSaved ? "" : "That code did not work"); }
+      else showGate("Can't reach the server. Check your connection and try again.");
+      return;
     }
     try { localStorage.setItem(CODE_KEY, code); } catch (e) {}
-    var l = normalizeLayout(data.layout); if (l) layout = l;
-    state = {};
-    Object.keys(data.rows || {}).forEach(function (k) { state[k] = normalize(data.rows[k]); });
-    updatedDay = typeof data.updated === "string" ? data.updated.slice(0, 10) : "";
-    readOnly = true;
+    db = store;
     gate.hidden = true; gateSay(""); codeIn.value = "";
     document.getElementById("app").hidden = false; document.body.classList.remove("locked");
-    refresh(); showUpdated();
+    db.doc("meta/layout").onSnapshot(function (snap) {
+      if (!snap.exists || lb.writing || lb.dirty) return;
+      pendingRemote = snap.data(); flushRemote();
+    });
+    db.collection("rows").onSnapshot(function (snap) {
+      var seen = {};
+      snap.docs.forEach(function (d) {
+        seen[d.id] = true;
+        var b = busy[d.id];
+        if ((b && (b.writing || b.dirty)) || tTimers[d.id]) return;
+        state[d.id] = normalize(d.data());
+      });
+      Object.keys(state).forEach(function (k) {
+        var b = busy[k];
+        if (!seen[k] && !(b && (b.writing || b.dirty)) && !tTimers[k]) state[k] = blank();
+      });
+      render();
+      if (!readOnly && writers === 0) setStatus("All changes saved", false);
+    });
+    store.begin(function () { store.stop(); try { localStorage.removeItem(CODE_KEY); } catch (e) {} location.reload(); });
   }
   gate.addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -773,7 +840,10 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
     location.reload();
   });
   function start() {
-    readOnly = true;
+    if (!CFG.url || !CFG.key || /YOUR-/.test(CFG.url + CFG.key)) {
+      showGate("This page is not connected to its database yet.");
+      codeIn.disabled = true; document.getElementById("gate-open").disabled = true; return;
+    }
     var saved = null;
     try { saved = localStorage.getItem(CODE_KEY); } catch (e) {}
     showGate("");
@@ -788,7 +858,7 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
     document.getElementById("lang-en").setAttribute("aria-pressed", lang === "en" ? "true" : "false");
     document.getElementById("lang-zh").setAttribute("aria-pressed", lang === "zh" ? "true" : "false");
     wrap.setAttribute("aria-label", tr("Roadmap grid"));
-    showUpdated();
+    setStatus(lastStatus[0], lastStatus[1]);
     gateMsg.textContent = gateText ? tr(gateText) : "";
   }
   function setLang(l) { if (editing) return; lang = l; try { localStorage.setItem(LANG_KEY, l); } catch (e) {} applyLang(); refresh(); }
