@@ -173,7 +173,7 @@ body.locked .stat, body.locked #status, body.locked #lock-btn { display: none; }
   <form class="gate" id="gate" hidden>
     <label for="code" data-i18n="Access code">Access code</label>
     <div class="gate-row">
-      <input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80">
+      <input id="code" type="text" name="roadmap-access-code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="80" data-1p-ignore data-lpignore="true">
       <button type="submit" class="tbtn" id="gate-open" data-i18n="Open">Open</button>
     </div>
     <p class="gate-msg" id="gate-msg" role="alert"></p>
